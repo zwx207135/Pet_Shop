@@ -26,6 +26,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    IF @@TRANCOUNT <> 0 THROW 50100, N'请在无外层事务的连接上调用', 1;
 
     BEGIN TRY
         BEGIN TRANSACTION;
@@ -54,7 +55,8 @@ BEGIN
             SELECT product_id, SUM(quantity)
             FROM dbo.OrderDetail
             WHERE order_id = @order_id
-            GROUP BY product_id;
+            GROUP BY product_id
+            ORDER BY product_id;
 
         OPEN cur;
         FETCH NEXT FROM cur INTO @product_id, @need;

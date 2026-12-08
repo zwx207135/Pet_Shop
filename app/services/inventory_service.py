@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import datetime
+from flask import session
+import pyodbc
 
 from dao import InventoryDAO
 
@@ -29,14 +31,21 @@ def get_inventory(product_id: str):
 
 def adjust_inventory(product_id: str, *, change_qty: int, change_type: str, remark: str | None = None) -> dict:
     """调整库存（补货入库），原子执行并写流水。"""
-    with get_db().transaction(db_role()) as conn:
-        return InventoryDAO().adjust(
-            conn,
-            product_id,
-            change_qty=change_qty,
-            change_type=change_type,
-            remark=remark or None,
-        )
+    from dao import DAOError, ErrorCode
+    from dao.utils import cursor_scope
+    from app.services._procs import _translate
+
+    if change_type not in ("入库", "销售") or (change_type == "入库" and change_qty <= 0) or (change_type == "销售" and change_qty >= 0):
+        raise DAOError(ErrorCode.VALIDATION_ERROR, "变动类型与数量方向不一致")
+    with get_db().read(db_role()) as conn:
+        with cursor_scope(conn) as cur:
+            try:
+                cur.execute("EXEC dbo.usp_AdjustInventory ?,?,?,?", [product_id, change_qty, remark or "页面库存调整", session.get("employee_id")])
+                while cur.nextset():
+                    pass
+            except pyodbc.Error as exc:
+                raise _translate(exc) from exc
+        return InventoryDAO().get(conn, product_id)
 
 
 def set_warn(product_id: str, stock_warn: int) -> dict:

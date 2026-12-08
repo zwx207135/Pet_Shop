@@ -1,4 +1,4 @@
-"""PetCare Web 应用启动入口（成员B）。
+"""PetCare Web 应用启动入口。
 
 启动方式（项目根目录）：
     python run.py

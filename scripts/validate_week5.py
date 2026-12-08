@@ -2,7 +2,7 @@
 
 Usage:
     py scripts/validate_week5.py
-    py scripts/validate_week5.py --database PetCareDB --output result/week5_validation.txt
+    py scripts/validate_week5.py --database PetCareDB --output result/week5/validation.txt
 """
 
 from __future__ import annotations

@@ -14,6 +14,12 @@
 USE PetCareDB;
 GO
 
+GRANT EXECUTE ON dbo.usp_AdjustInventory TO role_manager;
+GRANT EXECUTE ON dbo.usp_ReceiveRestock TO role_manager;
+GRANT EXECUTE ON dbo.fn_RestockQuantity TO role_manager;
+GRANT SELECT ON dbo.InventoryAudit TO role_manager;
+GO
+
 -- 订单完成事务：店员开单后完成订单时调用
 GRANT EXECUTE ON dbo.usp_CompleteOrder TO role_clerk, role_manager;
 

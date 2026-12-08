@@ -4,7 +4,7 @@
 --
 -- 本文件汇总第三阶段存储过程。当前含成员B的对象：
 --   dbo.usp_SalesStatistics  销售统计存储过程
--- （成员A 的“库存调整存储过程”待合并到本文件。）
+--   dbo.usp_AdjustInventory 库存调整（张文欣）
 --
 -- 销售统计口径：
 --   · 只统计已完成（order_status = '已完成'）的商品订单；
@@ -72,5 +72,38 @@ BEGIN
       AND o.order_status = N'已完成'
     GROUP BY p.product_id, p.product_name
     ORDER BY sales_amount DESC, p.product_id;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_AdjustInventory
+ @product_id CHAR(8),@change_qty INT,@reason NVARCHAR(100),@employee_id CHAR(8)
+AS
+BEGIN
+ SET NOCOUNT ON;
+ SET XACT_ABORT ON;
+ IF @@TRANCOUNT<>0 THROW 50100,N'请在无外层事务的连接上调用',1;
+ IF @change_qty IS NULL OR @change_qty=0 THROW 50101,N'调整数量不能为零或空',1;
+ IF NULLIF(LTRIM(RTRIM(@reason)),N'') IS NULL THROW 50102,N'调整原因不能为空',1;
+ IF NOT EXISTS(SELECT 1 FROM dbo.Employee WHERE employee_id=@employee_id) THROW 50103,N'操作员工不存在',1;
+ DECLARE @old_actor SQL_VARIANT=SESSION_CONTEXT(N'employee_id');
+ BEGIN TRY
+  BEGIN TRAN;
+  IF NOT EXISTS(SELECT 1 FROM dbo.Product WHERE product_id=@product_id) THROW 50104,N'商品不存在',1;
+  EXEC sys.sp_set_session_context N'employee_id',@employee_id;
+  UPDATE dbo.Inventory SET quantity=quantity+@change_qty,update_time=GETDATE()
+  WHERE product_id=@product_id AND CAST(quantity AS BIGINT)+@change_qty BETWEEN 0 AND 2147483647;
+  IF @@ROWCOUNT<>1 THROW 50105,N'库存不足、库存行不存在或数量溢出',1;
+  INSERT dbo.InventoryLog(log_id,product_id,change_type,change_qty,remark)
+  VALUES('L'+RIGHT('000000000'+CAST(NEXT VALUE FOR dbo.SEQ_InventoryLog AS VARCHAR(10)),9),
+     @product_id,CASE WHEN @change_qty>0 THEN N'入库' ELSE N'销售' END,@change_qty,@reason);
+  COMMIT;
+  EXEC sys.sp_set_session_context N'employee_id',@old_actor;
+  SELECT * FROM dbo.Inventory WHERE product_id=@product_id;
+ END TRY
+ BEGIN CATCH
+  IF XACT_STATE()<>0 ROLLBACK;
+  EXEC sys.sp_set_session_context N'employee_id',@old_actor;
+  THROW;
+ END CATCH;
 END;
 GO

@@ -15,11 +15,11 @@
 | ER 图，含实体、属性、标识符、联系、基数、参与约束、图例 | 第2、3、4节，图1 | `docs/er/petcare_er.svg`、`docs/er/petcare_er.png` |
 | ER 图可编辑源文件 | 第1.2节 | `docs/er/petcare_er.mmd`、`docs/er/render_er.py` |
 | 业务规则与落库映射，含最小/最大基数、条件、表/外码、强制方式 | 第4节 | `sql/02_create_tables.sql`、`sql/07_constraint.sql`、`sql/migration.sql` |
-| v0.1 问题清单，含业务证据、影响、改进方向 | 第5节 | `docs/w6_规范化与迁移说明.md` |
-| 多商品订单设计说明与验证记录 | 第6.1节 | `result/week5_order_validation.txt` |
-| 会员/散客设计说明与验证记录 | 第6.2节 | `scripts/validate_week5.py`、`result/week5_validation.txt` |
-| 库存查询设计说明与验证记录 | 第6.3节 | `scripts/validate_week5.py`、`result/week5_validation.txt` |
-| 基数与完整性验证记录 | 第6.4节 | `scripts/validate_week5.py`、`result/week5_validation.txt` |
+| v0.1 问题清单，含业务证据、影响、改进方向 | 第5节 | `docs/weekly/w6_规范化与迁移说明.md` |
+| 多商品订单设计说明与验证记录 | 第6.1节 | `result/week5/order_validation.txt` |
+| 会员/散客设计说明与验证记录 | 第6.2节 | `scripts/validate_week5.py`、`result/week5/validation.txt` |
+| 库存查询设计说明与验证记录 | 第6.3节 | `scripts/validate_week5.py`、`result/week5/validation.txt` |
+| 基数与完整性验证记录 | 第6.4节 | `scripts/validate_week5.py`、`result/week5/validation.txt` |
 
 ---
 
@@ -69,7 +69,7 @@ py docs/er/render_er.py
 
 输出 `docs/er/petcare_er.svg`（矢量，适合放入报告）和 `docs/er/petcare_er.png`（位图，便于预览）。
 
-![PetCare ER 图](er/petcare_er.png)
+![PetCare ER 图](../er/petcare_er.png)
 
 ---
 
@@ -302,7 +302,7 @@ py docs/er/render_er.py
 | 库存不足整单回滚 | P003 请求 9999 → 业务规则错误；P001 仍为 20，订单数仍为 2 | `tests/test_order_dao.py::test_insufficient_stock_aborts_before_writes` |
 | 并发抢最后一件 | 两个线程同时下单，仅 1 单成功，另 1 单业务规则错误 | `tests/test_order_concurrency.py` |
 
-测试输出见 `result/week5_order_validation.txt`（多商品/散客）和 `result/week9_pytest.txt`（全量）。
+测试输出见 `result/week5/order_validation.txt`（多商品/散客）和 `result/week9/pytest.txt`（全量）。
 
 ### 6.2 会员与散客
 
@@ -317,10 +317,10 @@ py docs/er/render_er.py
 
 | 验证项 | 结果 | 证据 |
 |---|---|---|
-| 会员订单 | M001 1 单，金额 128.00 | `scripts/validate_week5.py`、`result/week5_validation.txt` |
+| 会员订单 | M001 1 单，金额 128.00 | `scripts/validate_week5.py`、`result/week5/validation.txt` |
 | 散客订单 | 1 单，金额 19.90 | 同上 |
 | 会员零单 | M002 显示 0 单，不被 `INNER JOIN` 丢掉 | 同上 |
-| 散客下单 | `member_id=None` 成功，`member_name='散客'` | `result/week5_order_validation.txt` |
+| 散客下单 | `member_id=None` 成功，`member_name='散客'` | `result/week5/order_validation.txt` |
 | 会员手机号重复 | 插入重复手机号 → `CONFLICT_UNIQUE` | `tests/test_member_dao.py::test_duplicate_phone_conflicts` |
 | 积分扣成负数 | 原子更新失败 → `BUSINESS_RULE_VIOLATION` | `tests/test_member_dao.py::test_add_points_rejects_negative_balance` |
 
@@ -338,7 +338,7 @@ py docs/er/render_er.py
 
 | 验证项 | 结果 | 证据 |
 |---|---|---|
-| 库存状态视图 | P001/P002/P003 均为“正常” | `scripts/validate_week5.py`、`result/week5_validation.txt` |
+| 库存状态视图 | P001/P002/P003 均为“正常” | `scripts/validate_week5.py`、`result/week5/validation.txt` |
 | 每商品库存行数 | 3 个商品各 1 行，满足 1 : 0..1 | 同上 |
 | 低库存筛选 | 低于预警线的商品被筛出 | `tests/test_inventory_dao.py::test_list_and_low_stock_filter` |
 | 入库流水 | 新建库存 quantity=5 → 1 条 `入库 +5` | `tests/test_inventory_dao.py::test_create_writes_initial_log` |
@@ -347,7 +347,7 @@ py docs/er/render_er.py
 
 ### 6.4 基数与完整性验证
 
-对 `PetCareDB` 执行只读校验，结果保存于 `result/week5_validation.txt`。关键断言：
+对 `PetCareDB` 执行只读校验，结果保存于 `result/week5/validation.txt`。关键断言：
 
 | 检查项 | 期望 | 实际 |
 |---|---|---|
@@ -374,7 +374,7 @@ py docs/er/render_er.py
 5. 增加订单时间、会员、员工、明细、库存流水、预约时间等索引；
 6. 新增 `petcare_auth`、`petcare_clerk`、`petcare_manager` 受限账号及角色授权。
 
-迁移后的结构、数据量、金额一致性、视图结果和权限边界由 `sql/regression.sql` 回归；规范化细节见 `docs/w6_规范化与迁移说明.md`。
+迁移后的结构、数据量、金额一致性、视图结果和权限边界由 `sql/regression.sql` 回归；规范化细节见 `docs/weekly/w6_规范化与迁移说明.md`。
 
 ---
 

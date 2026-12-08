@@ -1,0 +1,13 @@
+﻿USE PetCareDB_test;
+SELECT @@SPID AS A;
+-- 第一轮READ COMMITTED，第二轮改REPEATABLE READ；每轮先重置。
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+-- A1
+BEGIN TRAN;
+SELECT quantity FROM dbo.Inventory WHERE product_id='S3P00001'; -- 10
+-- 暂停运行B1：RC下B可提交；RR下B等待，可在第三连接采锁。
+-- A2 RC读15；RR仍读10。
+SELECT quantity FROM dbo.Inventory WHERE product_id='S3P00001';
+COMMIT; -- RR此时才放行B
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+SELECT @@TRANCOUNT AS remaining_transactions;

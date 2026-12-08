@@ -170,10 +170,13 @@ class InventoryDAO:
         with cursor_scope(conn) as cursor:
             cursor.execute(
                 """
+                SET NOCOUNT ON;
+                DECLARE @changes TABLE (quantity_before INT, quantity_after INT);
                 UPDATE dbo.Inventory
                 SET quantity = quantity + ?, update_time = GETDATE()
-                OUTPUT DELETED.quantity, INSERTED.quantity
+                OUTPUT DELETED.quantity, INSERTED.quantity INTO @changes
                 WHERE product_id = ? AND quantity + ? >= 0;
+                SELECT quantity_before, quantity_after FROM @changes;
                 """,
                 [change_qty, product_id, change_qty],
             )

@@ -1,4 +1,4 @@
-"""生成 app_18_后端日志结构.png：把 result/app_log_sample.txt 以等宽字体渲染后截图。"""
+"""生成 18_后端日志结构.png：把 result/app/log_sample.txt 以等宽字体渲染后截图。"""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ import time
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
-RESULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "result")
+RESULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "result", "app")
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 
 def main() -> int:
-    txt_path = os.path.join(RESULT, "app_log_sample.txt")
+    txt_path = os.path.join(RESULT, "log_sample.txt")
     with open(txt_path, encoding="utf-8") as f:
         txt = f.read()
 
@@ -42,10 +42,10 @@ def main() -> int:
     d.implicitly_wait = 5
     d.get("file:///" + hp.replace("\\", "/"))
     time.sleep(0.6)
-    d.save_screenshot(os.path.join(RESULT, "app_18_后端日志结构.png"))
+    d.save_screenshot(os.path.join(RESULT, "18_后端日志结构.png"))
     d.quit()
     os.remove(hp)
-    print("saved app_18_后端日志结构.png")
+    print("saved 18_后端日志结构.png")
     return 0
 
 

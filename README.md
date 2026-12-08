@@ -66,7 +66,7 @@ Pet_Shop-main/
 │  ├─ employee_dao.py      员工与登录凭据
 │  └─ report_dao.py        统计视图查询
 ├─ sql/                    建库、迁移、权限、回归脚本
-├─ tests/                  DAO 集成测试
+├─ tests/                  DAO 集成测试 + 应用侧测试
 ├─ scripts/                测试库克隆、SQL 执行、第5周验证、结果采集
 ├─ app/                    Flask Web 应用（成员B）
 │  ├─ __init__.py          应用工厂、模板过滤器
@@ -78,11 +78,25 @@ Pet_Shop-main/
 │  ├─ errors/              统一异常处理与后端日志
 │  ├─ templates/           Jinja2 模板
 │  └─ static/              CSS 等静态资源
-├─ docs/                   第1—6周文档、DAO 契约、ER 图
-├─ result/                 SQL 执行结果与测试证据
+├─ docs/                   文档与 ER 图
+│  ├─ README.md            文档索引
+│  ├─ weekly/              第1—6周过程文档
+│  ├─ reports/             第一、二阶段报告与第9周交付报告
+│  │  └─ archive/          合并前的数据侧/应用侧分报告（存档）
+│  ├─ guides/              操作手册
+│  ├─ contracts/           DAO 接口约定
+│  ├─ er/                  ER 图源、导出图与生成脚本
+│  └─ 组内分工.md
+├─ result/                 真实运行证据
+│  ├─ README.md            证据索引
+│  ├─ week1-4/ week5/ week6/ week7/ week9/
+│  ├─ app/                 18 张应用截图与日志样例
+│  ├─ er/                  ER 图交付副本
+│  └─ normalization/       规范化分析交付副本
 ├─ run.py                  Web 应用启动入口
 ├─ .env.example            环境变量模板
 ├─ pytest.ini              pytest 配置
+├─ ai_log.md               AI 使用记录
 └─ README.md
 ```
 
@@ -140,7 +154,7 @@ Windows 上如 `python` 命令不可用，统一使用 `py` 启动器。
 ```bash
 sqlcmd -S localhost -E -C -b -I -f 65001 -i sql/migration.sql
 sqlcmd -S localhost -E -C -b -I -f 65001 -i sql/09_app_accounts.sql
-sqlcmd -S localhost -E -C -b -I -f 65001 -i sql/regression.sql -o result/week9_regression.txt
+sqlcmd -S localhost -E -C -b -I -f 65001 -i sql/regression.sql -o result/week9/regression.txt
 ```
 
 ## 八、应用配置
@@ -236,30 +250,41 @@ py -m pytest tests/test_order_dao.py -v
 - 下单事务：重复商品合并、库存不足整单回滚、停售商品拒绝、并发抢最后一件；
 - SQL 注入字符串按普通字面量处理。
 
-测试输出证据：`result/week9_pytest.txt`。
+测试输出证据：`result/week9/pytest.txt`。
 
-应用侧另有 40 项 DB 无关测试（mock DAO）：`python -m pytest tests/test_app_*.py -q`，覆盖登录鉴权、角色权限、参数校验、错误码→HTTP 映射、统一 JSON 结构与后端日志，证据 `result/week9_app_pytest.txt`。
+应用侧另有 40 项 DB 无关测试（mock DAO）：`python -m pytest tests/test_app_*.py -q`，覆盖登录鉴权、角色权限、参数校验、错误码→HTTP 映射、统一 JSON 结构与后端日志，证据 `result/week9/app_pytest.txt`。
 
-## 十一、第5—9周文档
+## 十一、文档与报告
 
-| 文档 | 内容 |
-| --- | --- |
-| `docs/w5_ER模型与规则清单.md` | ER 图、实体/联系、业务规则、v0.1 问题清单、多商品/散客/库存设计验证 |
-| `docs/er/petcare_er.svg` / `.png` | ER 图导出 |
-| `docs/er/petcare_er.mmd` / `render_er.py` | ER 图可编辑源与导出脚本 |
-| `docs/w6_规范化与迁移说明.md` | 函数依赖、3NF/BCNF、迁移步骤、前后回归 |
-| `docs/第7-9周_DAO接口约定.md` | v1.0 DAO 契约、错误码、权限、验收用例 |
-| `docs/第二阶段报告_数据侧.md` | 第5—9周 A 侧工作总结与交接说明 |
-| `docs/第二阶段报告_应用侧.md` | 第7—9周 B 侧工作总结（Flask 应用、异常、角色界面） |
+| 文档                                          | 内容                                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `docs/README.md`                            | 文档索引与目录说明                                                          |
+| `docs/reports/第一阶段报告.md`              | 第1—4周数据库初建、CRUD、约束与权限                                        |
+| `docs/reports/第二阶段报告.md`              | **第二阶段合并主报告**：ER、规范化、迁移、DAO、Flask 应用、测试与安全 |
+| `docs/reports/第9周_应用侧交付报告.md`      | 第7—9周应用侧真实联调、截图与测试详细记录                                  |
+| `docs/weekly/w1_场景设计.md`                | 业务场景、角色、业务流程与数据边界                                          |
+| `docs/weekly/w2_关系模式设计.md`            | 9 张表、字段、主码、候选码、外码与样例元组                                  |
+| `docs/weekly/w3_DDL与CRUD.md`               | 建库建表、插入数据与增删改查                                                |
+| `docs/weekly/w5_ER模型与规则清单.md`        | ER 图、实体/联系、业务规则、v0.1 问题清单、多商品/散客/库存设计验证         |
+| `docs/weekly/w6_规范化与迁移说明.md`        | 函数依赖、3NF/BCNF、迁移步骤、前后回归                                      |
+| `docs/guides/操作手册.md`                   | 安装、初始化、登录账号、功能操作、常见问题                                  |
+| `docs/contracts/第7-9周_DAO接口约定.md`     | v1.0 DAO 契约、错误码、权限、验收用例                                       |
+| `docs/er/petcare_er.svg` / `.png`         | ER 图导出                                                                   |
+| `docs/er/petcare_er.mmd` / `render_er.py` | ER 图可编辑源与导出脚本                                                     |
+| `docs/组内分工.md`                          | 成员分工、周次任务与证据路径                                                |
+| `result/README.md`                          | 按周分类的运行证据索引                                                      |
 
 ## 十二、设计说明摘要（ER 图 · 依赖分析 · 更新异常 · 范式 · 分解）
 
-本节按第二阶段阶段作业要求，把 ER 与规范化结论直接汇总于此；完整推导见 `docs/w5_ER模型与规则清单.md` 与 `docs/w6_规范化与迁移说明.md`。
+本节按第二阶段阶段作业要求，把 ER 与规范化结论直接汇总于此；完整推导见 `docs/weekly/w5_ER模型与规则清单.md` 与 `docs/weekly/w6_规范化与迁移说明.md`，合并报告见 `docs/reports/第二阶段报告.md`。
 
 ### 12.1 ER 模型
 
 - 9 个实体：商品、库存、库存流水、会员、员工、订单、订单明细、服务项目、服务预约；9 条联系（经办、下单、包含、被购买、对应、产生、预约、负责、被预约）。
 - 采用 crow's foot 表示法，标注主码、外码、候选码（UNIQUE）、基数与参与约束；图见 `docs/er/petcare_er.svg`（可编辑源 `petcare_er.mmd`，导出脚本 `render_er.py`）。
+
+![PetCare ER 图](docs/er/petcare_er.png)
+
 - 关键基数：`Employee 1—0..N Orders`；`Member 0..1—0..N Orders`（散客 `member_id` 可空）；`Orders 1—1..N OrderDetail`（“至少一条明细”由 DAO 保证）；`Product 1—0..1 Inventory`。
 
 ### 12.2 函数依赖（关键）
@@ -275,11 +300,11 @@ py -m pytest tests/test_order_dao.py -v
 
 ### 12.4 范式判断
 
-| 关系 | 3NF | BCNF | 说明 |
-|---|---|---|---|
-| Product / Inventory / InventoryLog / Member / Employee / Orders / PetService / ServiceAppointment | 是 | 是 | 单属性代理码 + 唯一候选码 |
-| OrderDetail（v0.1） | 否 | 否 | `{quantity, unit_price} → subtotal`，`subtotal` 非主属性 |
-| OrderDetail（v1.0） | 是 | 是 | `subtotal` 改为 PERSISTED 计算列后，非平凡 FD 的决定因素均为超码 |
+| 关系                                                                                              | 3NF | BCNF | 说明                                                               |
+| ------------------------------------------------------------------------------------------------- | --- | ---- | ------------------------------------------------------------------ |
+| Product / Inventory / InventoryLog / Member / Employee / Orders / PetService / ServiceAppointment | 是  | 是   | 单属性代理码 + 唯一候选码                                          |
+| OrderDetail（v0.1）                                                                               | 否  | 否   | `{quantity, unit_price} → subtotal`，`subtotal` 非主属性      |
+| OrderDetail（v1.0）                                                                               | 是  | 是   | `subtotal` 改为 PERSISTED 计算列后，非平凡 FD 的决定因素均为超码 |
 
 ### 12.5 分解方案
 
@@ -293,7 +318,7 @@ py -m pytest tests/test_order_dao.py -v
 2. 按第七节顺序执行 `sql/01`—`sql/08`。
 3. 执行 `sql/migration.sql`，再执行 `sql/09_app_accounts.sql`。
 4. 执行 `sql/regression.sql`，确认输出 `REGRESSION PASS`。
-5. 执行 `py scripts/validate_week5.py --output result/week5_validation.txt`，核对第5周数据验证结果。
+5. 执行 `py scripts/validate_week5.py --output result/week5/validation.txt`，核对第5周数据验证结果。
 6. 复制 `.env.example` 为 `.env`，填写三个应用账号密码。
 7. 执行 `py scripts/create_test_db.py` 创建测试库。
 8. 执行 `py -m pytest`，确认 63 项通过。
@@ -301,19 +326,19 @@ py -m pytest tests/test_order_dao.py -v
 
 ## 十四、常见问题
 
-| 现象 | 原因 | 处理 |
-| --- | --- | --- |
-| `python` 退出码 49 | Windows 应用商店别名 | 改用 `py` |
-| 受限账号执行 `NEXT VALUE FOR` 报 229 | 缺少序列 `UPDATE` 权限 | 重新执行 `sql/09_app_accounts.sql` |
-| 插入订单明细报“不能插入计算列” | `subtotal` 是 PERSISTED 计算列 | INSERT 省略 `subtotal` |
-| 返回的编号带空格 | `CHAR` 列尾部补空格 | 视图已 `RTRIM`；DAO 的 `row_to_dict` 也会 `rstrip` |
-| 回滚后数据仍然存在 | 使用了 `with conn.cursor()`，pyodbc 退出时提交 | 使用 `dao.utils.cursor_scope(conn)` |
-| `sqlcmd` 执行计算列脚本异常 | 未开启 QUOTED_IDENTIFIER | 加 `-I` |
-| 测试连接失败 | `.env` 密码与 `09_app_accounts.sql` 不一致 | 核对三个应用账号密码 |
+| 现象                                   | 原因                                             | 处理                                                     |
+| -------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
+| `python` 退出码 49                   | Windows 应用商店别名                             | 改用 `py`                                              |
+| 受限账号执行 `NEXT VALUE FOR` 报 229 | 缺少序列 `UPDATE` 权限                         | 重新执行 `sql/09_app_accounts.sql`                     |
+| 插入订单明细报“不能插入计算列”       | `subtotal` 是 PERSISTED 计算列                 | INSERT 省略 `subtotal`                                 |
+| 返回的编号带空格                       | `CHAR` 列尾部补空格                            | 视图已 `RTRIM`；DAO 的 `row_to_dict` 也会 `rstrip` |
+| 回滚后数据仍然存在                     | 使用了 `with conn.cursor()`，pyodbc 退出时提交 | 使用 `dao.utils.cursor_scope(conn)`                    |
+| `sqlcmd` 执行计算列脚本异常          | 未开启 QUOTED_IDENTIFIER                         | 加 `-I`                                                |
+| 测试连接失败                           | `.env` 密码与 `09_app_accounts.sql` 不一致   | 核对三个应用账号密码                                     |
 
-## 十五、Web 应用（成员B，应用侧）
+## 十五、Web 应用
 
-成员B 在成员A 的 DAO 之上构建 Flask 应用，分层为：页面层（`app/routes/`）→ 业务层（`app/services/`）→ DAO（`dao/`，成员A）→ SQL Server。B 不写任何 SQL，只调用 DAO 公开接口。
+成员B 在成员A 的 DAO 之上构建 Flask 应用，分层为：页面层（`app/routes/`）→ 业务层（`app/services/`）→ DAO（`dao/`，成员A）→ SQL Server。B 不写任何 SQL，只调用 DAO 公开接口。完整使用说明见 [`docs/guides/操作手册.md`](docs/guides/操作手册.md)，设计细节见 [`docs/reports/第二阶段报告.md`](docs/reports/第二阶段报告.md)。
 
 ### 15.1 启动
 
@@ -325,17 +350,17 @@ py -m pip install -r requirements.txt
 copy .env.example .env
 
 # 3. 启动（项目根目录）
-python run.py
+py run.py
 # 或
 flask --app run run
 ```
 
 访问 `http://127.0.0.1:5000`，示例登录账号：
 
-| 登录名 | 密码 | 角色 |
-| --- | --- | --- |
+| 登录名      | 密码            | 角色 |
+| ----------- | --------------- | ---- |
 | `manager` | `Manager@123` | 店长 |
-| `clerk` | `Clerk@123` | 店员 |
+| `clerk`   | `Clerk@123`   | 店员 |
 
 ### 15.2 角色界面
 
@@ -353,16 +378,16 @@ flask --app run run
 
 ### 15.4 主要路由
 
-| 路由 | 说明 | 权限 |
-| --- | --- | --- |
-| `/login` `/logout` | 登录 / 登出 | 公开 |
-| `/` | 工作台 + 低库存预警 | 登录 |
-| `/products` `/products/new` `/products/<id>/edit` `/products/<id>/status` | 商品查询/新增/编辑/停售 | 查询全员，写操作店长 |
-| `/inventory` `/inventory/logs` `/inventory/<id>/adjust` | 库存、流水、补货入库 | 补货店长 |
-| `/orders` `/orders/new` `/orders/<id>` `/orders/<id>/status` | 订单查询/开单(未完成)/详情/完成订单 | 登录 |
-| `/members` `/members/new` `/members/<id>/edit` `/members/<id>/points` | 会员管理 | 登录 |
-| `/employees` | 员工列表 | 店长 |
-| `/reports` | 商品销售、库存状态、会员消费 | 店长 |
+| 路由                                                                              | 说明                                | 权限                 |
+| --------------------------------------------------------------------------------- | ----------------------------------- | -------------------- |
+| `/login` `/logout`                                                            | 登录 / 登出                         | 公开                 |
+| `/`                                                                             | 工作台 + 低库存预警                 | 登录                 |
+| `/products` `/products/new` `/products/<id>/edit` `/products/<id>/status` | 商品查询/新增/编辑/停售             | 查询全员，写操作店长 |
+| `/inventory` `/inventory/logs` `/inventory/<id>/adjust`                     | 库存、流水、补货入库                | 补货店长             |
+| `/orders` `/orders/new` `/orders/<id>` `/orders/<id>/status`              | 订单查询/开单(未完成)/详情/完成订单 | 登录                 |
+| `/members` `/members/new` `/members/<id>/edit` `/members/<id>/points`     | 会员管理                            | 登录                 |
+| `/employees`                                                                    | 员工列表                            | 店长                 |
+| `/reports`                                                                      | 商品销售、库存状态、会员消费        | 店长                 |
 
 ## 十六、第三阶段（第10—13周）：数据库程序对象与事务
 
@@ -370,13 +395,13 @@ flask --app run run
 
 ### 16.1 数据库程序对象
 
-| 对象 | 类型 | 职责 |
-|---|---|---|
-| `usp_SalesStatistics` | 存储过程 | 按日期范围统计订单数/销量/金额/折扣/成交，返回汇总与商品明细两个结果集 |
-| `fn_SalesSummary` | 内联 TVF | 各商品销量/销售额/订单数汇总，可在 SELECT 中调用 |
-| `fn_DiscountRate` / `fn_DiscountAmount` | 标量函数 | 会员身份 + 金额阶梯折扣；折扣金额计算 |
-| `trg_Orders_CompletionRule` | 触发器 | 订单完成规则校验（明细/商品/数量/金额/库存/重复完成），多行安全 |
-| `fn_CategoryDescendants` | 内联 TVF | 递归 CTE 查商品分类的全部后代（编号/父级/层级/路径） |
+| 对象                                        | 类型     | 职责                                                                   |
+| ------------------------------------------- | -------- | ---------------------------------------------------------------------- |
+| `usp_SalesStatistics`                     | 存储过程 | 按日期范围统计订单数/销量/金额/折扣/成交，返回汇总与商品明细两个结果集 |
+| `fn_SalesSummary`                         | 内联 TVF | 各商品销量/销售额/订单数汇总，可在 SELECT 中调用                       |
+| `fn_DiscountRate` / `fn_DiscountAmount` | 标量函数 | 会员身份 + 金额阶梯折扣；折扣金额计算                                  |
+| `trg_Orders_CompletionRule`               | 触发器   | 订单完成规则校验（明细/商品/数量/金额/库存/重复完成），多行安全        |
+| `fn_CategoryDescendants`                  | 内联 TVF | 递归 CTE 查商品分类的全部后代（编号/父级/层级/路径）                   |
 
 ### 16.2 订单完成事务（usp_CompleteOrder）
 
@@ -394,4 +419,20 @@ flask --app run run
 - `result/week10_app_objects.txt`、`result/week11_app_trigger.txt`、`result/week12_recursive.txt`、`result/week12_app_transaction.txt`；
 - 应用侧 DB 无关单测 40 项：`python -m pytest tests/test_app_*.py -q`。
 
-> 待 A 侧补货事务就绪后，补充第13周并发实验（锁等待/脏读/不可重复读/死锁）与相应证据。
+> 张文欣的数据侧及双方并发实验现已完成，详见下节。
+
+### 16.5 库存、补货与并发实验
+
+已实现库存调整过程、补货量函数、支持多行的库存审计触发器、排名/累计/近3笔平均查询、补货单及入库事务。库存页面改为调用库内过程；订单与补货过程统一按商品编号顺序更新库存。
+
+实际数据库验证覆盖中途失败完整回滚、重复/并发入库防重、锁等待、脏读与RC对照、RC/RR对照、死锁1205及顺序改进、两单各买6件争抢10件库存。最后一个场景仅一单成功，最终库存4。
+
+完整设计、验证结果、迁移顺序、公共数据基线与手工双会话步骤见 [第三阶段报告](docs/reports/第三阶段报告.md)。原始证据在 [result/stage3](result/stage3/)。
+
+```powershell
+py scripts/verify_stage3.py           # 仅PetCareDB_test：部署、重置、正反例和并发实验
+py scripts/reset_stage3.py --clean    # 移除实验固定编号，保留对象
+py -m pytest tests -q                # 原有回归及真实库存页面验证
+```
+
+本次仅在测试库部署验证。PetCareDB样例库使用新库存页面前，应按指南升级数据库对象和授权。

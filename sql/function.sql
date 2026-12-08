@@ -6,7 +6,7 @@
 --   dbo.fn_SalesSummary    销售汇总表值函数
 --   dbo.fn_DiscountRate    折扣率函数
 --   dbo.fn_DiscountAmount  折扣金额函数
--- （成员A 的“补货量函数”待合并到本文件。）
+--   dbo.fn_RestockQuantity 补货量（张文欣）
 --
 -- 运行前提：已执行 sql/10_discount_columns.sql。
 -- ============================================================
@@ -78,6 +78,20 @@ BEGIN
         SET @rate = 0.9500;
 
     RETURN @rate;
+END;
+GO
+
+-- NULL目标使用商品最低库存；未知商品、缺库存行、负目标返回NULL，避免误认为无需补货。
+CREATE OR ALTER FUNCTION dbo.fn_RestockQuantity(@product_id CHAR(8),@target INT)
+RETURNS INT
+AS
+BEGIN
+ DECLARE @current INT,@minimum INT;
+ SELECT @current=i.quantity,@minimum=p.stock_warn FROM dbo.Product p
+ JOIN dbo.Inventory i ON i.product_id=p.product_id WHERE p.product_id=@product_id;
+ IF @current IS NULL OR @target<0 RETURN NULL;
+ SET @target=COALESCE(@target,@minimum);
+ RETURN CASE WHEN @current>=@target THEN 0 ELSE @target-@current END;
 END;
 GO
 

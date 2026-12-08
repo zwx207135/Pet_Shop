@@ -1,8 +1,8 @@
 """Capture key query results before/after the v0.1 -> v1.0 migration.
 
 Usage:
-    py scripts/capture_results.py --database PetCareDB_v01 --output result/week6_baseline.txt
-    py scripts/capture_results.py --database PetCareDB     --output result/week6_after.txt
+    py scripts/capture_results.py --database PetCareDB_v01 --output result/week6/baseline.txt
+    py scripts/capture_results.py --database PetCareDB     --output result/week6/after.txt
 """
 
 from __future__ import annotations

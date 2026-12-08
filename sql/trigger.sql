@@ -4,7 +4,7 @@
 --
 -- 本文件汇总第三阶段触发器。当前含成员B的对象：
 --   dbo.trg_Orders_CompletionRule  订单完成规则触发器
--- （成员A 的“库存审计触发器”待合并到本文件。）
+--   dbo.trg_Inventory_Audit 库存审计（张文欣）
 --
 -- 规则说明（AFTER UPDATE，支持多行，结合 inserted/deleted 判断）：
 --   1. 已完成订单为终态：对已完成的订单再次 UPDATE（含重复完成、改回未完成）一律拒绝；
@@ -22,6 +22,33 @@
 -- ============================================================
 
 USE PetCareDB;
+GO
+
+-- 与业务流水分表：不重复写 InventoryLog；不设商品外键，保留删除历史。
+IF OBJECT_ID('dbo.InventoryAudit') IS NULL
+CREATE TABLE dbo.InventoryAudit (
+ audit_id BIGINT IDENTITY PRIMARY KEY,
+ product_id CHAR(8) NOT NULL,
+ before_qty INT NULL,after_qty INT NULL,change_qty BIGINT NOT NULL,
+ operation VARCHAR(6) NOT NULL,
+ changed_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+ employee_id CHAR(8) NULL,
+ login_name SYSNAME NOT NULL,
+ session_id INT NOT NULL
+);
+GO
+CREATE OR ALTER TRIGGER dbo.trg_Inventory_Audit ON dbo.Inventory
+AFTER INSERT,UPDATE,DELETE
+AS
+BEGIN
+ SET NOCOUNT ON;
+ INSERT dbo.InventoryAudit(product_id,before_qty,after_qty,change_qty,operation,employee_id,login_name,session_id)
+ SELECT COALESCE(i.product_id,d.product_id),d.quantity,i.quantity,
+ CAST(COALESCE(i.quantity,0) AS BIGINT)-COALESCE(d.quantity,0),
+ CASE WHEN d.product_id IS NULL THEN 'INSERT' WHEN i.product_id IS NULL THEN 'DELETE' ELSE 'UPDATE' END,
+ TRY_CAST(SESSION_CONTEXT(N'employee_id') AS CHAR(8)),ORIGINAL_LOGIN(),@@SPID
+ FROM inserted i FULL JOIN deleted d ON i.product_id=d.product_id;
+END;
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_Orders_CompletionRule

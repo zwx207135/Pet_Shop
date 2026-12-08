@@ -22,7 +22,7 @@ from app.extensions import get_db
 def _translate(exc: pyodbc.Error) -> DAOError:
     """把过程/触发器抛出的自定义错误（50000—50013）转成带友好文案的 DAOError。"""
     raw = " ".join(str(arg) for arg in getattr(exc, "args", ()))
-    if re.search(r"\(500\d\d\)", raw):
+    if re.search(r"\(50[01]\d\d\)", raw):
         match = re.search(r"\[SQL Server\](.*?)\s*\(\d+\)", raw)
         message = match.group(1).strip() if match else "订单操作失败"
         return DAOError(ErrorCode.BUSINESS_RULE_VIOLATION, message, detail=raw)

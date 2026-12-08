@@ -1,5 +1,5 @@
 """Task B: 用真实浏览器（Selenium + 本机 Chrome 无头模式）对运行中的 Flask 应用
-逐页截图，保存到 result/app_*.png。所有截图均为真实页面渲染结果。
+逐页截图，保存到 result/app/*.png。所有截图均为真实页面渲染结果。
 """
 
 from __future__ import annotations
@@ -15,7 +15,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 BASE = "http://127.0.0.1:5000"
-RESULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "result")
+RESULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "result", "app")
+os.makedirs(RESULT, exist_ok=True)
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 
@@ -119,32 +120,32 @@ def main() -> int:
     g = new_driver()
     g.get(BASE + "/login")
     time.sleep(0.5)
-    shot(g, "app_01_登录页.png")
+    shot(g, "01_登录页.png")
 
     g.get(BASE + "/orders")
     time.sleep(0.6)  # 未登录访问受保护页 -> 302 到 /login?next=/orders
-    shot(g, "app_14_未登录访问重定向登录.png")
+    shot(g, "14_未登录访问重定向登录.png")
     g.quit()
 
     # ---------------- 店员 ---------------
     c = new_driver()
     login(c, "clerk", "Clerk@123")
-    shot(c, "app_02_店员工作台.png")
+    shot(c, "02_店员工作台.png")
 
     c.get(BASE + "/products")
     time.sleep(0.5)
-    shot(c, "app_04_商品列表.png")
+    shot(c, "04_商品列表.png")
 
     c.get(BASE + "/orders/new")
     time.sleep(0.5)
-    shot(c, "app_05_开单表单.png")
+    shot(c, "05_开单表单.png")
 
     # 开单（重复商品合并演示：P001×2 + P002×3）
     r = post_order(c, "member_id=M001&pay_method=微信&product_id=P001&quantity=2&product_id=P002&quantity=3")
     print(f"  order POST status={r['status']} url={r['url']}")
     c.get(r["url"])
     time.sleep(0.5)
-    shot(c, "app_06_开单成功_订单详情.png")
+    shot(c, "06_开单成功_订单详情.png")
 
     c.get(BASE + "/inventory")
     time.sleep(0.5)
@@ -152,40 +153,40 @@ def main() -> int:
     c.get(BASE + "/inventory/logs")
     time.sleep(0.5)
     shot(c, "tmp_logs.png")
-    hstack(["tmp_inventory.png", "tmp_logs.png"], "app_07_库存与流水.png")
+    hstack(["tmp_inventory.png", "tmp_logs.png"], "07_库存与流水.png")
 
     c.get(BASE + "/members")
     time.sleep(0.5)
-    shot(c, "app_09_会员管理.png")
+    shot(c, "09_会员管理.png")
 
     # 店员越权访问店长专属路由 -> 302 重定向首页 + 友好提示
     c.get(BASE + "/employees")
     time.sleep(0.6)
-    shot(c, "app_13_店员越权访问403.png")
+    shot(c, "13_店员越权访问403.png")
 
     # 参数错误（数量非整数，走服务端校验）
     c.get(BASE + "/orders/new")
     time.sleep(0.3)
     post_show_html(c, "member_id=&pay_method=现金&product_id=P001&quantity=abc")
-    shot(c, "app_15_参数错误提示.png")
+    shot(c, "15_参数错误提示.png")
 
     # 库存不足 -> 整单回滚
     c.get(BASE + "/orders/new")
     time.sleep(0.3)
     post_show_html(c, "member_id=&pay_method=现金&product_id=P001&quantity=99999")
-    shot(c, "app_16_库存不足整单回滚提示.png")
+    shot(c, "16_库存不足整单回滚提示.png")
 
     # 停售商品下单被拒
     c.get(BASE + "/orders/new")
     time.sleep(0.3)
     post_show_html(c, "member_id=&pay_method=现金&product_id=P0001003&quantity=1")
-    shot(c, "app_17_停售商品下单被拒.png")
+    shot(c, "17_停售商品下单被拒.png")
     c.quit()
 
     # ---------------- 店长 ---------------
     m = new_driver()
     login(m, "manager", "Manager@123")
-    shot(m, "app_03_店长工作台.png")
+    shot(m, "03_店长工作台.png")
 
     # 补货入库前后对比（用低库存商品 P0001004）
     m.get(BASE + "/inventory/P0001004/adjust")
@@ -197,7 +198,7 @@ def main() -> int:
     WebDriverWait(m, 10).until(lambda x: x.current_url.rstrip("/").endswith("/inventory"))
     time.sleep(0.6)
     shot(m, "tmp_after.png")
-    hstack(["tmp_before.png", "tmp_after.png"], "app_08_补货入库前后对比.png")
+    hstack(["tmp_before.png", "tmp_after.png"], "08_补货入库前后对比.png")
 
     # 经营报表三个板块：整页截图后按 h3 坐标裁剪，确保三个板块各自独立
     m.get(BASE + "/reports")
@@ -226,11 +227,11 @@ def main() -> int:
     y_consume = next(v for k, v in marks.items() if "会员消费" in k)
     full_im = Image.open(full)
     w, _h = full_im.size
-    full_im.crop((0, max(0, y_sales - 10), w, y_stock)).save(os.path.join(RESULT, "app_10_报表_商品销售.png"))
-    full_im.crop((0, y_stock, w, y_consume)).save(os.path.join(RESULT, "app_11_报表_库存状态.png"))
-    full_im.crop((0, y_consume, w, _h)).save(os.path.join(RESULT, "app_12_报表_会员消费.png"))
+    full_im.crop((0, max(0, y_sales - 10), w, y_stock)).save(os.path.join(RESULT, "10_报表_商品销售.png"))
+    full_im.crop((0, y_stock, w, y_consume)).save(os.path.join(RESULT, "11_报表_库存状态.png"))
+    full_im.crop((0, y_consume, w, _h)).save(os.path.join(RESULT, "12_报表_会员消费.png"))
     os.remove(full)
-    print("  cropped app_10/11/12 报表板块")
+    print("  cropped 10/11/12 报表板块")
 
     # 清理临时图
     for t in ("tmp_inventory.png", "tmp_logs.png", "tmp_before.png", "tmp_after.png"):

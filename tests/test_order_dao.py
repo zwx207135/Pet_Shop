@@ -181,8 +181,9 @@ def test_get_and_list(clerk_conn):
 @pytest.mark.integration
 def test_update_status(clerk_conn):
     dao = OrderDAO()
-    updated = dao.update_status(clerk_conn, "O2025010101", "未完成")
-    assert updated is not None and updated["order_status"] == "未完成"
+    # v2.0 已完成订单为终态，数据库触发器拒绝回退。
+    with pytest.raises(DAOError):
+        dao.update_status(clerk_conn, "O2025010101", "未完成")
     assert dao.update_status(clerk_conn, "O2099010101", "未完成") is None
 
 
