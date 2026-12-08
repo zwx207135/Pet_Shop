@@ -1,0 +1,117 @@
+﻿PetCareDB 第三阶段 第11周 · 成员B（订单与销售主线）触发器运行证据
+生成时间：2026-12-08   验证库：PetCareDB_test（从 PetCareDB 克隆）
+
+================================================================================
+1. 创建触发器 sql/trigger.sql（trg_Orders_CompletionRule）
+================================================================================
+Changed database context to 'PetCareDB_test'.
+
+================================================================================
+2. 调用与测试 sql/call_w11.sql（正反例）
+================================================================================
+Changed database context to 'PetCareDB_test'.
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+order_id     order_status
+------------ ------------
+T1100000001  已完成         
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+Msg 50000, Level 16, State 1, Server w2024, Procedure trg_Orders_CompletionRule, Line 42
+订单没有明细，不能完成
+Msg 3609, Level 16, State 1, Server w2024, Line 2
+The transaction ended in the trigger. The batch has been aborted.
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+Msg 50000, Level 16, State 1, Server w2024, Procedure trg_Orders_CompletionRule, Line 98
+库存不足，不能完成订单
+Msg 3609, Level 16, State 1, Server w2024, Line 2
+The transaction ended in the trigger. The batch has been aborted.
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+Msg 50000, Level 16, State 1, Server w2024, Procedure trg_Orders_CompletionRule, Line 77
+订单金额与明细不一致或非正，不能完成
+Msg 3609, Level 16, State 1, Server w2024, Line 2
+The transaction ended in the trigger. The batch has been aborted.
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+Msg 50000, Level 16, State 1, Server w2024, Procedure trg_Orders_CompletionRule, Line 59
+订单包含停售商品或非法数量，不能完成
+Msg 3609, Level 16, State 1, Server w2024, Line 2
+The transaction ended in the trigger. The batch has been aborted.
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+Msg 50000, Level 16, State 1, Server w2024, Procedure trg_Orders_CompletionRule, Line 17
+已完成订单不能重复完成，也不能改回未完成
+Msg 3609, Level 16, State 1, Server w2024, Line 6
+The transaction ended in the trigger. The batch has been aborted.
+Msg 50000, Level 16, State 1, Server w2024, Procedure trg_Orders_CompletionRule, Line 17
+已完成订单不能重复完成，也不能改回未完成
+Msg 3609, Level 16, State 1, Server w2024, Line 6
+The transaction ended in the trigger. The batch has been aborted.
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+order_id     order_status
+------------ ------------
+T1100000008  已完成         
+T1100000009  已完成         
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+Msg 50000, Level 16, State 1, Server w2024, Procedure trg_Orders_CompletionRule, Line 98
+库存不足，不能完成订单
+Msg 3609, Level 16, State 1, Server w2024, Line 2
+The transaction ended in the trigger. The batch has been aborted.
+order_id     order_status
+------------ ------------
+T1100000010  未完成         
+T1100000011  未完成         
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)

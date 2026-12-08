@@ -15,6 +15,9 @@
     <dt>支付方式</dt><dd>{{ order.pay_method }}</dd>
     <dt>状态</dt><dd>{{ order.order_status }}</dd>
     <dt>总金额</dt><dd>¥{{ order.total_amount | money }}</dd>
+    <dt>折扣率</dt><dd>{{ order.discount_rate }}</dd>
+    <dt>折扣金额</dt><dd>¥{{ order.discount_amount | money }}</dd>
+    <dt>实收</dt><dd>¥{{ order.actual_amount | money }}</dd>
   </dl>
 </div>
 
@@ -34,12 +37,10 @@
   </tbody>
 </table>
 
+{% if order.order_status == '未完成' %}
 <form method="post" action="{{ url_for('orders.update_status', order_id=order.order_id) }}" class="inline">
-  <select name="order_status">
-    {% for s in ['已完成', '未完成'] %}
-      <option value="{{ s }}" {% if order.order_status == s %}selected{% endif %}>{{ s }}</option>
-    {% endfor %}
-  </select>
-  <button type="submit" class="btn btn-sm">更新状态</button>
+  <input type="hidden" name="order_status" value="已完成">
+  <button type="submit" class="btn btn-primary">完成订单</button>
 </form>
+{% endif %}
 {% endblock %}

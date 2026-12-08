@@ -1,6 +1,6 @@
 # PetCare 宠物店管理系统
 
-数据库实验课程项目，贯穿第1—17周。当前仓库完成第1—9周数据侧内容：v1.0 数据库、迁移与回归、DAO 数据访问层、受限账号、集成测试。
+数据库实验课程项目，贯穿第1—17周。当前仓库完成第1—13周：v1.0 数据库（迁移与回归、DAO 数据访问层、受限账号、集成测试）与第三阶段 v2.0（存储过程、函数、触发器、递归查询、订单完成事务、应用整合）。
 
 ## 一、项目范围
 
@@ -118,6 +118,16 @@ Windows 上如 `python` 命令不可用，统一使用 `py` 启动器。
 10. `sql/09_app_accounts.sql` —— 应用登录账号、角色成员、表和序列授权
 11. `sql/regression.sql` —— 迁移结构、数据、视图、权限、事务回滚回归
 
+第三阶段 v2.0（第10—13周，按顺序追加执行）：
+
+12. `sql/10_discount_columns.sql` —— Orders 折扣字段（折扣率/折扣金额/成交价计算列）
+13. `sql/procedure.sql` —— 销售统计存储过程 `usp_SalesStatistics`
+14. `sql/function.sql` —— 销售汇总表值函数 + 折扣标量函数
+15. `sql/trigger.sql` —— 订单完成规则触发器 `trg_Orders_CompletionRule`
+16. `sql/recursive_query.sql` —— 商品分类层级表 + 递归查询函数
+17. `sql/order_transaction.sql` —— 订单完成事务 `usp_CompleteOrder`
+18. `sql/13_grant_procs.sql` —— 给应用账号授予过程/函数的最小执行权限
+
 注意：
 
 - `sqlcmd` 执行含计算列的表时加 `-I`（`SET QUOTED_IDENTIFIER ON`）；
@@ -228,7 +238,7 @@ py -m pytest tests/test_order_dao.py -v
 
 测试输出证据：`result/week9_pytest.txt`。
 
-应用侧另有 41 项 DB 无关测试（mock DAO）：`python -m pytest tests/test_app_*.py -q`，覆盖登录鉴权、角色权限、参数校验、错误码→HTTP 映射、统一 JSON 结构与后端日志，证据 `result/week9_app_pytest.txt`。
+应用侧另有 40 项 DB 无关测试（mock DAO）：`python -m pytest tests/test_app_*.py -q`，覆盖登录鉴权、角色权限、参数校验、错误码→HTTP 映射、统一 JSON 结构与后端日志，证据 `result/week9_app_pytest.txt`。
 
 ## 十一、第5—9周文档
 
@@ -349,7 +359,39 @@ flask --app run run
 | `/` | 工作台 + 低库存预警 | 登录 |
 | `/products` `/products/new` `/products/<id>/edit` `/products/<id>/status` | 商品查询/新增/编辑/停售 | 查询全员，写操作店长 |
 | `/inventory` `/inventory/logs` `/inventory/<id>/adjust` | 库存、流水、补货入库 | 补货店长 |
-| `/orders` `/orders/new` `/orders/<id>` `/orders/<id>/status` | 订单查询/开单/详情/改状态 | 登录 |
+| `/orders` `/orders/new` `/orders/<id>` `/orders/<id>/status` | 订单查询/开单(未完成)/详情/完成订单 | 登录 |
 | `/members` `/members/new` `/members/<id>/edit` `/members/<id>/points` | 会员管理 | 登录 |
 | `/employees` | 员工列表 | 店长 |
 | `/reports` | 商品销售、库存状态、会员消费 | 店长 |
+
+## 十六、第三阶段（第10—13周）：数据库程序对象与事务
+
+第三阶段把业务规则下沉到 SQL Server，页面层只调用。B 负责订单与销售主线，A 负责库存与补货主线。
+
+### 16.1 数据库程序对象
+
+| 对象 | 类型 | 职责 |
+|---|---|---|
+| `usp_SalesStatistics` | 存储过程 | 按日期范围统计订单数/销量/金额/折扣/成交，返回汇总与商品明细两个结果集 |
+| `fn_SalesSummary` | 内联 TVF | 各商品销量/销售额/订单数汇总，可在 SELECT 中调用 |
+| `fn_DiscountRate` / `fn_DiscountAmount` | 标量函数 | 会员身份 + 金额阶梯折扣；折扣金额计算 |
+| `trg_Orders_CompletionRule` | 触发器 | 订单完成规则校验（明细/商品/数量/金额/库存/重复完成），多行安全 |
+| `fn_CategoryDescendants` | 内联 TVF | 递归 CTE 查商品分类的全部后代（编号/父级/层级/路径） |
+
+### 16.2 订单完成事务（usp_CompleteOrder）
+
+下单与完成分离：开单只创建「未完成」订单（含折扣，不扣库存）；完成订单调用 `usp_CompleteOrder`，在单个事务内「置已完成（触发校验）→ 带库存条件扣库存 → 写销售流水」，任一步失败统一回滚。库存不足、重复完成、无明细、订单不存在均返回明确错误（50010—50013）。
+
+### 16.3 应用整合
+
+- 报表：`report_service.product_sales` 调用 `fn_SalesSummary`；
+- 开单：`order_service.create_order` 创建未完成订单 + 库内折扣函数计算折扣；
+- 完成：`order_service.update_status` → `_procs.complete_order` → `usp_CompleteOrder`；
+- 权限：`sql/13_grant_procs.sql` 按最小权限授予 EXECUTE/SELECT。
+
+### 16.4 运行证据
+
+- `result/week10_app_objects.txt`、`result/week11_app_trigger.txt`、`result/week12_recursive.txt`、`result/week12_app_transaction.txt`；
+- 应用侧 DB 无关单测 40 项：`python -m pytest tests/test_app_*.py -q`。
+
+> 待 A 侧补货事务就绪后，补充第13周并发实验（锁等待/脏读/不可重复读/死锁）与相应证据。

@@ -1,0 +1,123 @@
+﻿PetCareDB 第三阶段 第10周 · 成员B（订单与销售主线）运行证据
+生成时间：2026-12-08   验证库：PetCareDB_test（从 PetCareDB 克隆）
+
+================================================================================
+1. 折扣字段迁移 sql/10_discount_columns.sql
+================================================================================
+Changed database context to 'PetCareDB_test'.
+Discount columns migration completed.
+
+================================================================================
+2. 创建对象 sql/procedure.sql + sql/function.sql
+================================================================================
+Changed database context to 'PetCareDB_test'.
+
+Changed database context to 'PetCareDB_test'.
+
+================================================================================
+3. 调用与测试 sql/call_w10.sql（正反例）
+================================================================================
+Changed database context to 'PetCareDB_test'.
+order_count total_qty   total_amount                             total_discount                           actual_amount                           
+----------- ----------- ---------------------------------------- ---------------------------------------- ----------------------------------------
+          2           2                                   147.90                                      .00                                   147.90
+product_id product_name                                       sold_qty    sales_amount                             order_count
+---------- -------------------------------------------------- ----------- ---------------------------------------- -----------
+P001       皇家猫粮2kg                                                      1                                   128.00           1
+P002       狗狗磨牙棒                                                        1                                    19.90           1
+order_count total_qty   total_amount                             total_discount                           actual_amount                           
+----------- ----------- ---------------------------------------- ---------------------------------------- ----------------------------------------
+          2           2                                   147.90                                      .00                                   147.90
+product_id product_name                                       sold_qty    sales_amount                             order_count
+---------- -------------------------------------------------- ----------- ---------------------------------------- -----------
+P001       皇家猫粮2kg                                                      1                                   128.00           1
+P002       狗狗磨牙棒                                                        1                                    19.90           1
+Msg 50002, Level 16, State 1, Server w2024, Procedure dbo.usp_SalesStatistics, Line 13
+开始日期不能晚于结束日期
+order_count total_qty   total_amount                             total_discount                           actual_amount                           
+----------- ----------- ---------------------------------------- ---------------------------------------- ----------------------------------------
+          0           0                                      .00                                      .00                                      .00
+product_id product_name                                       sold_qty    sales_amount                             order_count
+---------- -------------------------------------------------- ----------- ---------------------------------------- -----------
+order_count total_qty   total_amount                             total_discount                           actual_amount                           
+----------- ----------- ---------------------------------------- ---------------------------------------- ----------------------------------------
+          2           2                                   147.90                                      .00                                   147.90
+product_id product_name                                       sold_qty    sales_amount                             order_count
+---------- -------------------------------------------------- ----------- ---------------------------------------- -----------
+P001       皇家猫粮2kg                                                      1                                   128.00           1
+P002       狗狗磨牙棒                                                        1                                    19.90           1
+product_id product_name                                       sold_qty    sales_amount                             order_count
+---------- -------------------------------------------------- ----------- ---------------------------------------- -----------
+P001       皇家猫粮2kg                                                      1                                   128.00           1
+P002       狗狗磨牙棒                                                        1                                    19.90           1
+
+(2 rows affected)
+product_id product_name                                       sold_qty    sales_amount                             order_count
+---------- -------------------------------------------------- ----------- ---------------------------------------- -----------
+P001       皇家猫粮2kg                                                      1                                   128.00           1
+P002       狗狗磨牙棒                                                        1                                    19.90           1
+
+(2 rows affected)
+product_id product_name                                       sold_qty    sales_amount                             order_count
+---------- -------------------------------------------------- ----------- ---------------------------------------- -----------
+
+(0 rows affected)
+rate   
+-------
+  .9500
+
+(1 rows affected)
+rate   
+-------
+  .9000
+
+(1 rows affected)
+rate   
+-------
+  .8500
+
+(1 rows affected)
+rate   
+-------
+ 1.0000
+
+(1 rows affected)
+rate   
+-------
+ 1.0000
+
+(1 rows affected)
+rate   
+-------
+ 1.0000
+
+(1 rows affected)
+discount    
+------------
+        6.40
+
+(1 rows affected)
+discount    
+------------
+         .00
+
+(1 rows affected)
+discount    
+------------
+         .00
+
+(1 rows affected)
+discount    
+------------
+         .00
+
+(1 rows affected)
+
+(1 rows affected)
+order_id     total_amount discount_rate discount_amount actual_amount
+------------ ------------ ------------- --------------- -------------
+O2025010101        128.00         .9500            6.40        121.60
+
+(1 rows affected)
+
+(1 rows affected)

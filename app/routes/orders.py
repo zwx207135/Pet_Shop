@@ -55,7 +55,7 @@ def create():
                 form=request.form,
                 pay_methods=PAY_METHODS,
             ), 400
-        flash("订单已创建", "success")
+        flash("订单已创建（未完成），请在详情页完成订单", "success")
         return redirect(url_for("orders.detail", order_id=order["order_id"]))
 
     return render_template(

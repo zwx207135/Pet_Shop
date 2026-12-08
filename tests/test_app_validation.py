@@ -1,32 +1,21 @@
-"""表单校验与业务规则在业务层的判断/传播（成员B，DB 无关）。
+"""表单校验与业务层 DB 无关的校验/合并逻辑（成员B）。
 
 覆盖：
 - ``parse_int`` / ``parse_decimal``：非整数、负数、超长、空值 -> VALIDATION_ERROR；
 - 表单层 ``_parse_items``：跳过空商品、数量校验、空明细拦截；
-- ``order_service.create_order``：把明细转换为 ``OrderItemInput`` 原样转发，
-  库存不足 / 停售商品等业务规则（由 DAO 判定）的 ``DAOError`` 原样传播，业务层不吞异常。
+- ``order_service.create_order`` 的 DB 无关部分：支付方式校验、重复商品合并。
+  （第13周整合后 create_order 直接写库并调用库内函数，完整下单流程见集成验证。）
 """
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
-
 import pytest
-from flask import Flask, session
 
-from dao import DAOError, ErrorCode, OrderItemInput
+from dao import DAOError
 
 from app.routes.orders import _parse_items
 from app.services import order_service
 from app.services.validation import parse_decimal, parse_int
-
-
-@pytest.fixture
-def app():
-    application = Flask(__name__)
-    application.config["SECRET_KEY"] = "test"
-    application.config["TESTING"] = True
-    return application
 
 
 # ---------- parse_int / parse_decimal ----------
@@ -90,62 +79,14 @@ def test_parse_items_all_empty_raises():
     assert ei.value.code == "VALIDATION_ERROR"
 
 
-# ---------- order_service.create_order（业务规则传播）----------
+# ---------- order_service.create_order（DB 无关部分）----------
 
-@pytest.fixture
-def fake_order(monkeypatch):
-    from tests._app_utils import FakeDB
-
-    dao = MagicMock()
-    monkeypatch.setattr(order_service, "get_db", lambda: FakeDB())
-    monkeypatch.setattr(order_service, "OrderDAO", lambda: dao)
-    return dao
+def test_create_order_rejects_invalid_pay_method():
+    with pytest.raises(DAOError) as ei:
+        order_service.create_order(member_id=None, pay_method="刷卡", items=[("P001", 1)])
+    assert ei.value.code == "VALIDATION_ERROR"
 
 
-def test_create_order_forwards_order_item_inputs(app, fake_order):
-    fake_order.create_with_details.return_value = {"order_id": "O001"}
-    with app.test_request_context():
-        session["employee_id"] = "E002"
-        session["role"] = "店员"
-        order_service.create_order(
-            member_id="M001",
-            pay_method="微信",
-            items=[("P001", 2), ("P002", 1), ("P002", 2)],
-        )
-    _, kwargs = fake_order.create_with_details.call_args
-    items = kwargs["items"]
-    assert len(items) == 3  # 原始明细原样传入，重复合并由 DAO 完成
-    assert all(isinstance(i, OrderItemInput) for i in items)
-    assert [(i.product_id, i.quantity) for i in items] == [("P001", 2), ("P002", 1), ("P002", 2)]
-    assert kwargs["pay_method"] == "微信"
-    assert kwargs["employee_id"] == "E002"
-
-
-def test_create_order_propagates_insufficient_stock(app, fake_order):
-    fake_order.create_with_details.side_effect = DAOError(
-        ErrorCode.BUSINESS_RULE_VIOLATION,
-        "库存不足",
-        context={"available": 2, "requested": 3},
-    )
-    with app.test_request_context():
-        session["employee_id"] = "E002"
-        session["role"] = "店员"
-        with pytest.raises(DAOError) as ei:
-            order_service.create_order(member_id=None, pay_method="现金", items=[("P001", 3)])
-        assert ei.value.code == "BUSINESS_RULE_VIOLATION"
-        assert "库存不足" in ei.value.message
-
-
-def test_create_order_propagates_stopped_product(app, fake_order):
-    fake_order.create_with_details.side_effect = DAOError(
-        ErrorCode.BUSINESS_RULE_VIOLATION,
-        "商品已停售",
-        context={"product_id": "P001", "status": "停售"},
-    )
-    with app.test_request_context():
-        session["employee_id"] = "E002"
-        session["role"] = "店员"
-        with pytest.raises(DAOError) as ei:
-            order_service.create_order(member_id=None, pay_method="现金", items=[("P001", 1)])
-        assert ei.value.code == "BUSINESS_RULE_VIOLATION"
-        assert "停售" in ei.value.message
+def test_merge_items_combines_duplicates():
+    merged = order_service._merge_items([("P001", 2), ("P002", 1), ("P002", 2)])
+    assert merged == {"P001": 2, "P002": 3}

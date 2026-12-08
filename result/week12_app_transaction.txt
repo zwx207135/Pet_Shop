@@ -1,0 +1,87 @@
+﻿PetCareDB 第三阶段 第12周 · 成员B 订单完成事务运行证据
+生成时间：2026-12-08   验证库：PetCareDB_test
+
+================================================================================
+1. 创建事务对象 sql/order_transaction.sql
+================================================================================
+Changed database context to 'PetCareDB_test'.
+
+================================================================================
+2. 调用与测试 sql/call_w12.sql（正反例）
+================================================================================
+Changed database context to 'PetCareDB_test'.
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(0 rows affected)
+
+(0 rows affected)
+P001_before
+-----------
+         20
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+order_id     order_status
+------------ ------------
+T1200000001  已完成         
+
+(1 rows affected)
+P001_after 
+-----------
+         18
+
+(1 rows affected)
+product_id change_type change_qty  remark                                                                                              
+---------- ----------- ----------- ----------------------------------------------------------------------------------------------------
+P001       销售                   -2 订单T1200000001                                                                                       
+
+(1 rows affected)
+Msg 50011, Level 16, State 1, Server w2024, Procedure dbo.usp_CompleteOrder, Line 21
+订单已完成，不能重复完成
+Msg 50010, Level 16, State 1, Server w2024, Procedure dbo.usp_CompleteOrder, Line 19
+订单不存在
+
+(1 rows affected)
+Msg 50012, Level 16, State 1, Server w2024, Procedure dbo.usp_CompleteOrder, Line 25
+订单没有明细，不能完成
+
+(1 rows affected)
+P003_before
+-----------
+         15
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+Msg 50000, Level 16, State 1, Server w2024, Procedure trg_Orders_CompletionRule, Line 98
+库存不足，不能完成订单
+order_id     order_status
+------------ ------------
+T1200000005  未完成         
+
+(1 rows affected)
+P003_after 
+-----------
+         15
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
